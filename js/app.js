@@ -79,7 +79,8 @@
     app.innerHTML = '<div class="hep"><button class="chu" data-a="ve">Chọn lại bài</button><h1>Thông tin của con</h1><div class="tt"><form id="f" novalidate>' +
       '<label class="dong">Họ và tên học sinh<input class="o" id="ten" name="ten" autocomplete="name" value="' + h(f.ten) + '"></label>' +
       '<label class="dong">Số Zalo của phụ huynh<input class="o" id="sdt" name="sdt" type="tel" inputmode="tel" autocomplete="tel" value="' + h(f.sdt) + '"></label>' +
-      '<label class="dong">Trường đang học (không bắt buộc)<input class="o" id="truong" name="truong" value="' + h(f.truong) + '"></label>' +
+      '<label class="dong">Số điện thoại học sinh (không bắt buộc)<input class="o" id="sdtHs" name="sdtHs" type="tel" inputmode="tel" value="' + h(f.sdtHs || '') + '"></label>' +
+      '<label class="dong">Học tại trường (không bắt buộc)<input class="o" id="truong" name="truong" value="' + h(f.truong) + '"></label>' +
       '<fieldset><legend>Con muốn đạt mấy điểm môn này?</legend><div class="chip">' + chip('mucTieu', [['6.5', '6,5'], ['7', '7'], ['8', '8'], ['9', '9 trở lên']], 'radio', (v) => f.mucTieu === v) + '</div></fieldset>' +
       '<fieldset><legend>Phần nào con thấy khó?</legend><div class="chip">' + chip('kho', KHO.map((k) => [k, k]), 'checkbox', (v) => f.kho.includes(v)) + '</div></fieldset>' +
       '<p class="loi" id="loi" role="alert" hidden></p><p class="phu">Trung tâm chỉ dùng thông tin này để gửi kết quả và tư vấn lớp học.</p>' +
@@ -87,8 +88,8 @@
       '<aside class="debai"><h2>' + h(r.bai) + '</h2>' + (x ? '<dl>' + (x.ids.length ? '<div><dt>Số câu</dt><dd>' + x.ids.length + '</dd></div>' : '') + '<div><dt>Thời gian</dt><dd>' + x.phut + ' phút</dd></div></dl><ul><li>Chuẩn bị giấy nháp và máy tính cầm tay.</li><li>Câu nào không biết con cứ bỏ qua, đừng đoán. Như vậy kết quả mới đúng sức của con.</li>' + (az ? '<li>Đề phần này mở trên Azota. Trợ giảng sẽ nhắn kết quả sau.</li>' : '<li>Lỡ thoát ra hay mất mạng, mở lại trang là làm tiếp được.</li>') + '</ul>' : '<p style="margin-top:12px">Trung tâm sẽ chọn đề phù hợp và gửi qua Zalo.</p>') + '</aside></div></div>';
   }
   function guiForm() {
-    const f = $('#f'), d = new FormData(f), i = S.info; i.ten = d.get('ten').trim().replace(/\s+/g, ' '); i.sdt = d.get('sdt').trim(); i.truong = d.get('truong').trim(); i.mucTieu = d.get('mucTieu') || ''; i.kho = d.getAll('kho');
-    const so = i.sdt.replace(/[^\d+]/g, ''), loi = i.ten.length < 2 ? ['ten', 'Con điền giúp họ và tên nhé.'] : !/^(\+?84|0)\d{9}$/.test(so) ? ['sdt', 'Số Zalo cần đủ 10 chữ số, ví dụ 0912 345 678.'] : null;
+    const f = $('#f'), d = new FormData(f), i = S.info; i.ten = d.get('ten').trim().replace(/\s+/g, ' '); i.sdt = d.get('sdt').trim(); i.truong = d.get('truong').trim(); i.sdtHs = d.get('sdtHs').trim(); i.mucTieu = d.get('mucTieu') || ''; i.kho = d.getAll('kho');
+    const so = i.sdt.replace(/[^\d+]/g, ''), loi = i.ten.length < 2 ? ['ten', 'Con điền giúp họ và tên nhé.'] : !/^(\+?84|0)\d{9}$/.test(so) ? ['sdt', 'Số Zalo cần đủ 10 chữ số, ví dụ 0912 345 678.'] : i.sdtHs && !/^(\+?84|0)\d{9}$/.test(i.sdtHs.replace(/[^\d+]/g, '')) ? ['sdtHs', 'Số điện thoại học sinh cần đủ 10 chữ số, hoặc để trống.'] : null;
     const l = $('#loi'); l.hidden = !loi; if (loi) { l.textContent = loi[1]; $('#' + loi[0]).focus(); return; }
     guiLen($('#f .nut'), l);
   }
@@ -178,7 +179,7 @@
   }
   const luc = (t) => new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
   function phieu(bl) {
-    const dau = '<div><h2>' + h(bl.ten) + '</h2><p class="phu">Lớp ' + h(bl.khoi) + (bl.truong ? ', ' + h(bl.truong) : '') + ' · Zalo ' + h(bl.sdt) + ' · học đến ' + h(bl.baiTen) + '</p></div>' +
+    const dau = '<div><h2>' + h(bl.ten) + '</h2><p class="phu">Lớp ' + h(bl.khoi) + (bl.truong ? ', ' + h(bl.truong) : '') + ' · Zalo PH ' + h(bl.sdt) + (bl.sdtHs ? ' · SĐT học sinh ' + h(bl.sdtHs) : '') + ' · học đến ' + h(bl.baiTen) + '</p></div>' +
       '<label class="dong" style="max-width:320px">Người phụ trách<input class="o" id="phuTrach" data-id="' + h(bl.id) + '" maxlength="40" value="' + h(bl.phuTrach || '') + '" placeholder="Tên người đang tư vấn"></label>';
     if (bl.trangThai !== 'đã nộp' || !bl.cau) return '<div class="phieu">' + dau + '<div class="luuy"><h3>' + (bl.trangThai === 'làm Azota' ? 'Con làm đề ' + h(bl.de) + ' trên Azota' : 'Chờ trung tâm gửi đề') + '</h3><p>' + (bl.trangThai === 'làm Azota' ? 'Xem điểm trên Azota rồi nhắn kết quả cho phụ huynh.' : 'Bài này chưa có đề sẵn.') + '</p></div></div>';
     const d = { cau: bl.cau }, q = C.cham(d, bl, K.loTrinh), ly = C.luuY(bl, q, K.loTrinh), dem = {};
@@ -337,7 +338,7 @@
     else if (d.de && t.tagName === 'INPUT') cn.de[d.de] = t.value;
     else if (d.da) nhapDapAn(+d.da, t.value);
     else if (d.xl) { const x = K.caiDat.xepLop[+d.i]; if (d.xl === 'ten') x.ten = t.value; else { const v = parseFloat(t.value.replace(',', '.')); if (!isNaN(v)) x.tu = v; } K.hen('xl', () => K.goi('luuXepLop', { xepLop: K.caiDat.xepLop }), daLuu); }
-    else if (['ten', 'sdt', 'truong'].includes(t.name)) { S.info[t.name] = t.value; luu(); if ($('#loi')) $('#loi').hidden = true; }
+    else if (['ten', 'sdt', 'sdtHs', 'truong'].includes(t.name)) { S.info[t.name] = t.value; luu(); if ($('#loi')) $('#loi').hidden = true; }
   });
   document.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset;
