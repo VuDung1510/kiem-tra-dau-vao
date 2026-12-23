@@ -79,8 +79,8 @@
     app.innerHTML = '<div class="hep"><button class="chu" data-a="ve">Chọn lại bài</button><h1>Thông tin của con</h1><div class="tt"><form id="f" novalidate>' +
       '<label class="dong">Họ và tên học sinh<input class="o" id="ten" name="ten" autocomplete="name" value="' + h(f.ten) + '"></label>' +
       '<label class="dong">Số Zalo của phụ huynh<input class="o" id="sdt" name="sdt" type="tel" inputmode="tel" autocomplete="tel" value="' + h(f.sdt) + '"></label>' +
-      '<label class="dong">Số điện thoại học sinh (không bắt buộc)<input class="o" id="sdtHs" name="sdtHs" type="tel" inputmode="tel" value="' + h(f.sdtHs || '') + '"></label>' +
-      '<label class="dong">Học tại trường (không bắt buộc)<input class="o" id="truong" name="truong" value="' + h(f.truong) + '"></label>' +
+      '<label class="dong">Số điện thoại học sinh<input class="o" id="sdtHs" name="sdtHs" type="tel" inputmode="tel" value="' + h(f.sdtHs || '') + '"></label>' +
+      '<label class="dong">Trường đang học (không bắt buộc)<input class="o" id="truong" name="truong" value="' + h(f.truong) + '"></label>' +
       '<fieldset><legend>Con muốn đạt mấy điểm môn này?</legend><div class="chip">' + chip('mucTieu', [['6.5', '6,5'], ['7', '7'], ['8', '8'], ['9', '9 trở lên']], 'radio', (v) => f.mucTieu === v) + '</div></fieldset>' +
       '<fieldset><legend>Phần nào con thấy khó?</legend><div class="chip">' + chip('kho', KHO.map((k) => [k, k]), 'checkbox', (v) => f.kho.includes(v)) + '</div></fieldset>' +
       '<p class="loi" id="loi" role="alert" hidden></p><p class="phu">Trung tâm chỉ dùng thông tin này để gửi kết quả và tư vấn lớp học.</p>' +
@@ -89,7 +89,7 @@
   }
   function guiForm() {
     const f = $('#f'), d = new FormData(f), i = S.info; i.ten = d.get('ten').trim().replace(/\s+/g, ' '); i.sdt = d.get('sdt').trim(); i.truong = d.get('truong').trim(); i.sdtHs = d.get('sdtHs').trim(); i.mucTieu = d.get('mucTieu') || ''; i.kho = d.getAll('kho');
-    const so = i.sdt.replace(/[^\d+]/g, ''), loi = i.ten.length < 2 ? ['ten', 'Con điền giúp họ và tên nhé.'] : !/^(\+?84|0)\d{9}$/.test(so) ? ['sdt', 'Số Zalo cần đủ 10 chữ số, ví dụ 0912 345 678.'] : i.sdtHs && !/^(\+?84|0)\d{9}$/.test(i.sdtHs.replace(/[^\d+]/g, '')) ? ['sdtHs', 'Số điện thoại học sinh cần đủ 10 chữ số, hoặc để trống.'] : null;
+    const so = i.sdt.replace(/[^\d+]/g, ''), loi = i.ten.length < 2 ? ['ten', 'Con điền giúp họ và tên nhé.'] : !/^(\+?84|0)\d{9}$/.test(so) ? ['sdt', 'Số Zalo cần đủ 10 chữ số, ví dụ 0912 345 678.'] : !/^(\+?84|0)\d{9}$/.test(i.sdtHs.replace(/[^\d+]/g, '')) ? ['sdtHs', 'Số điện thoại học sinh cần đủ 10 chữ số.'] : null;
     const l = $('#loi'); l.hidden = !loi; if (loi) { l.textContent = loi[1]; $('#' + loi[0]).focus(); return; }
     guiLen($('#f .nut'), l);
   }
