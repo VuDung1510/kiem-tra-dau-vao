@@ -14,10 +14,28 @@
     return '';
   }
   /* Bỏ câu thuộc bài đứng sau bài con chọn. Bài lạ (không có trong lộ trình khối này) thì giữ. */
-  function locCau(de, lt, ma) {
+  function locCau(de, lt, ma, bo) {
     const r = lt.find((x) => x.ma === ma); if (!r) return de.cau.map((_, i) => i);
-    const ds = hang(lt, r.khoi), den = ds.indexOf(r);
-    return de.cau.map((c, i) => [c, i]).filter(([c]) => ds.findIndex((x) => x.ma === c.bai) <= den).map(([, i]) => i);
+    const ds = hang(lt, r.khoi), den = ds.indexOf(r), tru = (bo || []).filter((m) => m !== ma);
+    return de.cau.map((c, i) => [c, i]).filter(([c]) => [c.bai].concat(c.baiY || []).every((m) => !m || (ds.findIndex((x) => x.ma === m) <= den && !tru.includes(m)))).map(([, i]) => i);
+  }
+  /* Ngân hàng câu hỏi (mã đề bắt đầu bằng NH-): mỗi lượt bốc một bộ câu. Học 1–2 bài thì đề ngắn 30 phút. */
+  const laNganHang = (de) => /^NH-/.test(de.ma);
+  function khung(de, ids) {
+    const it = new Set(ids.map((i) => de.cau[i].bai)).size <= 2, muon = it ? { 1: 12, 2: 2, 3: 3 } : { 1: 18, 2: 4, 3: 6 };
+    const so = [1, 2, 3].reduce((s, p) => s + Math.min(muon[p], ids.filter((i) => de.cau[i].phan === p).length), 0);
+    return { muon, so, phut: it ? 30 : 50 };
+  }
+  function rut(de, ids, ngau) {
+    const tron = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(ngau() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const muon = khung(de, ids).muon, out = [];
+    [1, 2, 3].forEach((p) => {
+      const nhom = {}; ids.filter((i) => de.cau[i].phan === p).forEach((i) => (nhom[de.cau[i].bai] || (nhom[de.cau[i].bai] = [])).push(i));
+      const q = tron(Object.values(nhom).map(tron)), lay = [];
+      while (lay.length < muon[p] && q.some((g) => g.length)) q.forEach((g) => { if (g.length && lay.length < muon[p]) lay.push(g.pop()); });
+      out.push(...tron(lay));
+    });
+    return out;
   }
   const diemToiDa = (c) => (c.phan === 2 ? 1 : 0.25);
   const phutLam = (de, ids) => {
@@ -103,11 +121,12 @@
     if (bl.roi > 2) o.push('Rời trang làm bài ' + bl.roi + ' lần.');
     const ch = Object.values(bl.chua || {}).filter(Boolean).length;
     if (ch) o.push('Con báo ' + ch + ' câu chưa được học. Nên kiểm lại bài con đang học ở trường.');
+    if (bl.bo && bl.bo.length) o.push('Con bỏ tích (chưa học): ' + bl.bo.map((m) => { const r = lt.find((x) => x.ma === m); return r ? r.bai.split('.')[0] : m; }).join(', ') + '.');
     const g = goiY(lt, bl.khoi, new Date(bl.luc)), ds = hang(lt, bl.khoi), i = ds.findIndex((r) => r.ma === bl.bai), j = ds.findIndex((r) => r.ma === g);
     if (i >= 0 && j >= 0 && j - i >= 3) o.push('Con chọn bài chậm hơn mốc chung ' + (j - i) + ' bài.');
     if (i >= 0 && j >= 0 && i - j >= 3) o.push('Con chọn bài nhanh hơn mốc chung ' + (i - j) + ' bài.');
     return o;
   }
-  const api = { LOAI, so, tenBai, hang, deCua, locCau, phutLam, goiY, trong, tungY, diemCau, cham, manh, yeu, noi, xepLop, nhanXet, luuY };
+  const api = { LOAI, so, tenBai, hang, deCua, locCau, laNganHang, khung, rut, phutLam, goiY, trong, tungY, diemCau, cham, manh, yeu, noi, xepLop, nhanXet, luuY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Cham = api;
 })(typeof window !== 'undefined' ? window : this);

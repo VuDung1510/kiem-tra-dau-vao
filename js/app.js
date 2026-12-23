@@ -20,8 +20,10 @@
   function deCho(ma) {
     const d = timDe(C.deCua(K.loTrinh, ma)); if (!d) return null;
     if (d.kieu !== 'web') return d.link ? { d, ids: [], phut: d.phut } : null;
-    const ids = C.locCau(d, K.loTrinh, ma);
-    return ids.length >= K.caiDat.soCauToiThieu ? { d, ids, phut: C.phutLam(d, ids) } : null;
+    const ids = C.locCau(d, K.loTrinh, ma, S.bo);
+    if (ids.length < K.caiDat.soCauToiThieu) return null;
+    const k = C.laNganHang(d) ? C.khung(d, ids) : { so: ids.length, phut: C.phutLam(d, ids) };
+    return { d, ids, so: k.so, phut: k.phut };
   }
   const lk = (ma) => location.origin + location.pathname + '#bai-' + ma;
 
@@ -69,7 +71,7 @@
   }
   function thanhChon() {
     const r = row(S.bai), x = deCho(S.bai);
-    return '<div class="day"><div><p><b>' + h(r.bai) + '</b><span class="phu">' + (x ? (x.ids.length ? 'Đề ' + x.ids.length + ' câu, ' : 'Đề ') + x.phut + ' phút' : 'Phần này chưa có đề sẵn, trung tâm sẽ gửi riêng cho con') + '</span></p><span class="hang">' + (x ? '<button class="nut vien" data-a="gui">Gửi cho con</button>' : '') + '<button class="nut" data-a="tiep">' + (x ? 'Tiếp tục' : 'Để lại số Zalo') + '</button></span></div></div>';
+    return '<div class="day"><div><p><b>' + h(r.bai) + '</b><span class="phu">' + (x ? (x.ids.length ? 'Đề ' + x.so + ' câu, ' : 'Đề ') + x.phut + ' phút' : 'Phần này chưa có đề sẵn, trung tâm sẽ gửi riêng cho con') + '</span></p><span class="hang">' + (x ? '<button class="nut vien" data-a="gui">Gửi cho con</button>' : '') + '<button class="nut" data-a="tiep">' + (x ? 'Tiếp tục' : 'Để lại số Zalo') + '</button></span></div></div>';
   }
 
   /* ---------- Bước 2: thông tin ---------- */
@@ -77,6 +79,7 @@
     const r = row(S.bai), x = deCho(S.bai), f = S.info, az = x && !x.ids.length;
     const chip = (ten, ds, kieu, co) => ds.map(([v, t]) => '<label><input type="' + kieu + '" name="' + ten + '" value="' + h(v) + '"' + (co(v) ? ' checked' : '') + '><span>' + h(t) + '</span></label>').join('');
     app.innerHTML = '<div class="hep"><button class="chu" data-a="ve">Chọn lại bài</button><h1>Thông tin của con</h1><div class="tt"><form id="f" novalidate>' +
+      chonBai(x) +
       '<label class="dong">Họ và tên học sinh<input class="o" id="ten" name="ten" autocomplete="name" value="' + h(f.ten) + '"></label>' +
       '<label class="dong">Số Zalo của phụ huynh<input class="o" id="sdt" name="sdt" type="tel" inputmode="tel" autocomplete="tel" value="' + h(f.sdt) + '"></label>' +
       '<label class="dong">Số điện thoại học sinh<input class="o" id="sdtHs" name="sdtHs" type="tel" inputmode="tel" value="' + h(f.sdtHs || '') + '"></label>' +
@@ -85,7 +88,14 @@
       '<fieldset><legend>Phần nào con thấy khó?</legend><div class="chip">' + chip('kho', KHO.map((k) => [k, k]), 'checkbox', (v) => f.kho.includes(v)) + '</div></fieldset>' +
       '<p class="loi" id="loi" role="alert" hidden></p><p class="phu">Trung tâm chỉ dùng thông tin này để gửi kết quả và tư vấn lớp học.</p>' +
       '<button class="nut">' + (!x ? 'Gửi cho trung tâm' : az ? 'Mở đề trên Azota' : 'Bắt đầu làm bài') + '</button></form>' +
-      '<aside class="debai"><h2>' + h(r.bai) + '</h2>' + (x ? '<dl>' + (x.ids.length ? '<div><dt>Số câu</dt><dd>' + x.ids.length + '</dd></div>' : '') + '<div><dt>Thời gian</dt><dd>' + x.phut + ' phút</dd></div></dl><ul><li>Chuẩn bị giấy nháp và máy tính cầm tay.</li><li>Câu nào không biết con cứ bỏ qua, đừng đoán. Như vậy kết quả mới đúng sức của con.</li>' + (az ? '<li>Đề phần này mở trên Azota. Trợ giảng sẽ nhắn kết quả sau.</li>' : '<li>Lỡ thoát ra hay mất mạng, mở lại trang là làm tiếp được.</li>') + '</ul>' : '<p style="margin-top:12px">Trung tâm sẽ chọn đề phù hợp và gửi qua Zalo.</p>') + '</aside></div></div>';
+      '<aside class="debai"><h2>' + h(r.bai) + '</h2>' + (x ? '<dl>' + (x.ids.length ? '<div><dt>Số câu</dt><dd>' + x.so + '</dd></div>' : '') + '<div><dt>Thời gian</dt><dd>' + x.phut + ' phút</dd></div></dl><ul><li>Chuẩn bị giấy nháp và máy tính cầm tay.</li><li>Câu nào không biết con cứ bỏ qua, đừng đoán. Như vậy kết quả mới đúng sức của con.</li>' + (az ? '<li>Đề phần này mở trên Azota. Trợ giảng sẽ nhắn kết quả sau.</li>' : '<li>Lỡ thoát ra hay mất mạng, mở lại trang là làm tiếp được.</li>') + '</ul>' : '<p style="margin-top:12px">Trung tâm sẽ chọn đề phù hợp và gửi qua Zalo.</p>') + '</aside></div></div>';
+  }
+  /* Ngân hàng: con bỏ tích những bài trường chưa dạy */
+  function chonBai(x) {
+    if (!x || !x.ids.length || !C.laNganHang(x.d)) return '';
+    const ds = C.hang(K.loTrinh, S.khoi), co = ds.slice(0, ds.findIndex((r) => r.ma === S.bai) + 1).filter((r) => x.d.cau.some((c) => c.bai === r.ma || (c.baiY || []).includes(r.ma)));
+    if (co.length < 2) return '';
+    return '<fieldset><legend>Đề sẽ hỏi các bài này. Bài nào con chưa học thì bỏ tích.</legend><div class="chip">' + co.map((r) => '<label><input type="checkbox" name="hoc" value="' + h(r.ma) + '"' + ((S.bo || []).includes(r.ma) && r.ma !== S.bai ? '' : ' checked') + (r.ma === S.bai ? ' disabled' : '') + '><span>' + h(r.bai.split('.')[0]) + '</span></label>').join('') + '</div></fieldset>';
   }
   function guiForm() {
     const f = $('#f'), d = new FormData(f), i = S.info; i.ten = d.get('ten').trim().replace(/\s+/g, ' '); i.sdt = d.get('sdt').trim(); i.truong = d.get('truong').trim(); i.sdtHs = d.get('sdtHs').trim(); i.mucTieu = d.get('mucTieu') || ''; i.kho = d.getAll('kho');
@@ -99,7 +109,7 @@
     try {
       if (!x || !x.ids.length) { const r = await K.goi('quanTam', { bai: S.bai, info: S.info }); S.buoc = 'xong'; S.az = r.link; }
       else {
-        const r = await K.goi('batDau', { bai: S.bai, info: S.info });
+        const r = await K.goi('batDau', { bai: S.bai, info: S.info, bo: S.bo || [] });
         S.lam = { ticket: r.ticket, de: r.de, ids: r.ids, ans: {}, chua: {}, cur: 0, tu: Date.now(), phut: r.phut, roi: 0 }; S.buoc = 'lam';
       }
       luu(); ve();
@@ -301,7 +311,7 @@
   function capNhatLam() { const n = daLam(), t = S.lam.ids.length; $('[data-a=luoi]').textContent = 'Đã làm ' + n + '/' + t; $('.tien i').style.width = n / t * 100 + '%'; $('.phong .luoi').innerHTML = luoi(); }
   const A = {
     khoi(x) { S.khoi = x; S.bai = ''; ve(); $('#hoi-bai').scrollIntoView({ block: 'start', behavior: 'smooth' }); },
-    bai(x) { const y = scrollY; S.bai = x; luu(); vChon(); scrollTo(0, y); const b = $('.dich button'); if (b) { const r = b.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 170) b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } },
+    bai(x) { const y = scrollY; S.bai = x; S.bo = []; luu(); vChon(); scrollTo(0, y); const b = $('.dich button'); if (b) { const r = b.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 170) b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } },
     tiep() { S.buoc = 'tt'; luu(); ve(); }, ve() { S.buoc = 'chon'; ve(); },
     lai() { S = { khoi: '', bai: '', buoc: 'chon', info: { ten: '', sdt: '', truong: '', mucTieu: '', kho: [] }, lam: null, kq: null }; K.xoa('dangLam'); ve(); },
     gui() { const r = row(S.bai), t = 'Con làm bài kiểm tra đầu vào ở đây nhé, bài đã chọn sẵn: ' + r.bai + '\n' + lk(S.bai); moHop('<h2>Gửi cho con</h2><p>Con mở link là thấy đúng đề, không phải chọn lại.</p><textarea class="o" id="tin" rows="4" readonly style="margin-top:14px">' + h(t) + '</textarea><div class="hang"><button class="nut" data-a="chep-tin">Chép tin nhắn</button><button class="nut vien" data-a="dong">Đóng</button></div>'); },
@@ -344,6 +354,7 @@
     const t = e.target, d = t.dataset;
     if (t.id === 'chua') { S.lam.chua[S.lam.ids[S.lam.cur]] = t.checked; luu(); }
     else if (t.name === 'mucTieu') { S.info.mucTieu = t.value; luu(); } else if (t.name === 'kho') { S.info.kho = [...document.querySelectorAll('[name=kho]:checked')].map((x) => x.value); luu(); }
+    else if (t.name === 'hoc') { S.bo = [...document.querySelectorAll('[name=hoc]:not(:checked)')].map((x) => x.value); luu(); const y = scrollY; vThongTin(); scrollTo(0, y); }
     else if (d.lt === 'de') { row(d.m).de = t.value; luuLt(); }
     else if (d.de === 'khoi') { cn.de.khoi = t.value; cn.de.tuBai = ''; cn.de.cau.forEach((c) => { c.bai = ''; delete c.baiY; }); vNhap(); } else if (d.de === 'tuBai') cn.de.tuBai = t.value;
     else if (d.c) { const c = cn.de.cau[+d.i]; c[d.c] = t.value; if (d.c === 'bai') delete c.baiY; capTt(); $('#loi').hidden = true; }
