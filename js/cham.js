@@ -16,7 +16,7 @@
   /* Bỏ câu thuộc bài đứng sau bài con chọn. Bài lạ (không có trong lộ trình khối này) thì giữ. */
   function locCau(de, lt, ma, bo) {
     const r = lt.find((x) => x.ma === ma); if (!r) return de.cau.map((_, i) => i);
-    const ds = hang(lt, r.khoi), den = ds.indexOf(r), tru = (bo || []).filter((m) => m !== ma);
+    const ds = hang(lt, r.khoi), den = ds.indexOf(r), tru = bo || [];
     return de.cau.map((c, i) => [c, i]).filter(([c]) => [c.bai].concat(c.baiY || []).every((m) => !m || (ds.findIndex((x) => x.ma === m) <= den && !tru.includes(m)))).map(([, i]) => i);
   }
   /* Ngân hàng câu hỏi (mã đề bắt đầu bằng NH-): mỗi lượt bốc một bộ câu. Học 1–2 bài thì đề ngắn 30 phút. */

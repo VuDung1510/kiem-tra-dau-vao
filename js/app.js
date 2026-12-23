@@ -88,14 +88,24 @@
       '<fieldset><legend>Phần nào con thấy khó?</legend><div class="chip">' + chip('kho', KHO.map((k) => [k, k]), 'checkbox', (v) => f.kho.includes(v)) + '</div></fieldset>' +
       '<p class="loi" id="loi" role="alert" hidden></p><p class="phu">Trung tâm chỉ dùng thông tin này để gửi kết quả và tư vấn lớp học.</p>' +
       '<button class="nut">' + (!x ? 'Gửi cho trung tâm' : az ? 'Mở đề trên Azota' : 'Bắt đầu làm bài') + '</button></form>' +
-      '<aside class="debai"><h2>' + h(r.bai) + '</h2>' + (x ? '<dl>' + (x.ids.length ? '<div><dt>Số câu</dt><dd>' + x.so + '</dd></div>' : '') + '<div><dt>Thời gian</dt><dd>' + x.phut + ' phút</dd></div></dl><ul><li>Chuẩn bị giấy nháp và máy tính cầm tay.</li><li>Câu nào không biết con cứ bỏ qua, đừng đoán. Như vậy kết quả mới đúng sức của con.</li>' + (az ? '<li>Đề phần này mở trên Azota. Trợ giảng sẽ nhắn kết quả sau.</li>' : '<li>Lỡ thoát ra hay mất mạng, mở lại trang là làm tiếp được.</li>') + '</ul>' : '<p style="margin-top:12px">Trung tâm sẽ chọn đề phù hợp và gửi qua Zalo.</p>') + '</aside></div></div>';
+      '<aside class="debai">' + dauDe(r, x) + (x ? '<dl>' + (x.ids.length ? '<div><dt>Số câu</dt><dd>' + x.so + '</dd></div>' : '') + '<div><dt>Thời gian</dt><dd>' + x.phut + ' phút</dd></div></dl><ul><li>Chuẩn bị giấy nháp và máy tính cầm tay.</li><li>Câu nào không biết con cứ bỏ qua, đừng đoán. Như vậy kết quả mới đúng sức của con.</li>' + (az ? '<li>Đề phần này mở trên Azota. Trợ giảng sẽ nhắn kết quả sau.</li>' : '<li>Lỡ thoát ra hay mất mạng, mở lại trang là làm tiếp được.</li>') + '</ul>' : '<p style="margin-top:12px">Trung tâm sẽ chọn đề phù hợp và gửi qua Zalo.</p>') + '</aside></div></div>';
   }
   /* Ngân hàng: con bỏ tích những bài trường chưa dạy */
+  function baiNH(x) {
+    if (!x || !x.ids.length || !C.laNganHang(x.d)) return [];
+    const ds = C.hang(K.loTrinh, S.khoi);
+    return ds.slice(0, ds.findIndex((r) => r.ma === S.bai) + 1).filter((r) => x.d.cau.some((c) => c.bai === r.ma || (c.baiY || []).includes(r.ma)));
+  }
+  /* Tiêu đề khung đề: liệt kê đủ các bài đang được tích */
+  function dauDe(r, x) {
+    const l = baiNH(x).filter((b) => !(S.bo || []).includes(b.ma));
+    if (!l.length) return '<h2>' + h(r.bai) + '</h2>';
+    return l.length === 1 ? '<h2>' + h(l[0].bai) + '</h2>' : '<h2>Nội dung kiểm tra</h2><ul style="margin-top:12px">' + l.map((b) => '<li>' + h(b.bai) + '</li>').join('') + '</ul>';
+  }
   function chonBai(x) {
-    if (!x || !x.ids.length || !C.laNganHang(x.d)) return '';
-    const ds = C.hang(K.loTrinh, S.khoi), co = ds.slice(0, ds.findIndex((r) => r.ma === S.bai) + 1).filter((r) => x.d.cau.some((c) => c.bai === r.ma || (c.baiY || []).includes(r.ma)));
+    const co = baiNH(x);
     if (co.length < 2) return '';
-    return '<fieldset><legend>Đề sẽ hỏi các bài này. Bài nào con chưa học thì bỏ tích.</legend><div class="chip">' + co.map((r) => '<label><input type="checkbox" name="hoc" value="' + h(r.ma) + '"' + ((S.bo || []).includes(r.ma) && r.ma !== S.bai ? '' : ' checked') + (r.ma === S.bai ? ' disabled' : '') + '><span>' + h(r.bai.split('.')[0]) + '</span></label>').join('') + '</div></fieldset>';
+    return '<fieldset><legend>Đề sẽ hỏi các bài này. Bài nào con chưa học thì bỏ tích.</legend><div class="chip">' + co.map((r) => '<label><input type="checkbox" name="hoc" value="' + h(r.ma) + '"' + ((S.bo || []).includes(r.ma) ? '' : ' checked') + '><span>' + h(r.bai.split('.')[0]) + '</span></label>').join('') + '</div></fieldset>';
   }
   function guiForm() {
     const f = $('#f'), d = new FormData(f), i = S.info; i.ten = d.get('ten').trim().replace(/\s+/g, ' '); i.sdt = d.get('sdt').trim(); i.truong = d.get('truong').trim(); i.sdtHs = d.get('sdtHs').trim(); i.mucTieu = d.get('mucTieu') || ''; i.kho = d.getAll('kho');
@@ -354,7 +364,7 @@
     const t = e.target, d = t.dataset;
     if (t.id === 'chua') { S.lam.chua[S.lam.ids[S.lam.cur]] = t.checked; luu(); }
     else if (t.name === 'mucTieu') { S.info.mucTieu = t.value; luu(); } else if (t.name === 'kho') { S.info.kho = [...document.querySelectorAll('[name=kho]:checked')].map((x) => x.value); luu(); }
-    else if (t.name === 'hoc') { S.bo = [...document.querySelectorAll('[name=hoc]:not(:checked)')].map((x) => x.value); luu(); const y = scrollY; vThongTin(); scrollTo(0, y); }
+    else if (t.name === 'hoc') { if (!$('[name=hoc]:checked')) { t.checked = true; bao('Cần giữ lại ít nhất 1 bài.'); return; } S.bo = [...document.querySelectorAll('[name=hoc]:not(:checked)')].map((x) => x.value); luu(); const y = scrollY; vThongTin(); scrollTo(0, y); }
     else if (d.lt === 'de') { row(d.m).de = t.value; luuLt(); }
     else if (d.de === 'khoi') { cn.de.khoi = t.value; cn.de.tuBai = ''; cn.de.cau.forEach((c) => { c.bai = ''; delete c.baiY; }); vNhap(); } else if (d.de === 'tuBai') cn.de.tuBai = t.value;
     else if (d.c) { const c = cn.de.cau[+d.i]; c[d.c] = t.value; if (d.c === 'bai') delete c.baiY; capTt(); $('#loi').hidden = true; }
